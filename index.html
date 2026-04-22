@@ -1,682 +1,122 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Deal Übersicht — Sonntag vs. Montag | MCC</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deal-Übersicht · Sportstech</title>
 <style>
-  :root {
-    --bg-base: #0f172a;
-    --bg-card: #1e293b;
-    --bg-card-hover: #273449;
-    --border: #334155;
-    --border-strong: #475569;
-    --text-primary: #f1f5f9;
-    --text-secondary: #94a3b8;
-    --text-muted: #64748b;
-    --accent: #8b5cf6;
-    --accent-light: #a78bfa;
-    --accent-bg: rgba(139, 92, 246, 0.12);
-    --success: #10b981;
-    --success-bg: rgba(16, 185, 129, 0.12);
-    --warning: #f59e0b;
-    --warning-bg: rgba(245, 158, 11, 0.12);
-    --danger: #ef4444;
-    --danger-bg: rgba(239, 68, 68, 0.12);
-    --info: #3b82f6;
-    --info-bg: rgba(59, 130, 246, 0.12);
-  }
-  body {
-    background: var(--bg-base);
-    color: var(--text-primary);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    min-height: 100vh;
-  }
-  .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; }
-  .filter-input {
-    height: 40px; background: var(--bg-card); border: 1px solid var(--border);
-    border-radius: 8px; color: var(--text-primary); padding: 0 14px;
-    transition: border-color .15s, box-shadow .15s;
-  }
-  .filter-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
-  .kpi-card { height: 100px; display: flex; flex-direction: column; justify-content: center; padding: 0 20px; }
-  .kpi-label { font-size: 12px; font-weight: 500; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
-  .kpi-value { font-size: 28px; font-weight: 700; color: var(--text-primary); margin-top: 4px; line-height: 1; }
-  .kpi-sub { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
-  .tab-btn {
-    padding: 10px 20px; font-weight: 500; color: var(--text-secondary); border: none; background: transparent;
-    border-bottom: 2px solid transparent; cursor: pointer; transition: all .15s; font-size: 14px;
-  }
-  .tab-btn:hover { color: var(--text-primary); }
-  .tab-btn.active { color: var(--accent-light); border-bottom-color: var(--accent); }
-  .badge {
-    display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px;
-    border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 1.2;
-  }
-  .badge-yes { background: var(--success-bg); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.25); }
-  .badge-no { background: var(--warning-bg); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.25); }
-  .badge-bw { background: var(--info-bg); color: var(--info); border: 1px solid rgba(59, 130, 246, 0.25); }
-  .badge-sp { background: var(--accent-bg); color: var(--accent-light); border: 1px solid rgba(139, 92, 246, 0.25); }
-  .badge-both { background: var(--accent-bg); color: var(--accent-light); border: 1px solid rgba(139, 92, 246, 0.3); }
-  .badge-new { background: var(--success-bg); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3); }
-  .badge-dropped { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); }
-  table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
-  thead th {
-    background: #1a2332; color: var(--text-secondary); font-weight: 600; text-align: left;
-    padding: 12px 16px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1;
-    text-transform: uppercase; font-size: 11px; letter-spacing: 0.05em; cursor: pointer; user-select: none;
-  }
-  thead th:hover { color: var(--text-primary); }
-  thead th .sort-arrow { opacity: 0.3; margin-left: 4px; }
-  thead th.sorted .sort-arrow { opacity: 1; color: var(--accent-light); }
-  tbody td { padding: 12px 16px; border-bottom: 1px solid var(--border); color: var(--text-primary); }
-  tbody tr:hover { background: var(--bg-card-hover); }
-  tbody tr:last-child td { border-bottom: none; }
-  .price { font-variant-numeric: tabular-nums; font-weight: 600; }
-  .mono { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 12px; color: var(--text-secondary); }
-  .helper-text {
-    background: var(--accent-bg); border-left: 3px solid var(--accent);
-    padding: 12px 16px; border-radius: 6px; font-size: 13px; color: var(--text-primary);
-  }
-  .scrollbar-thin::-webkit-scrollbar { width: 8px; height: 8px; }
-  .scrollbar-thin::-webkit-scrollbar-track { background: var(--bg-base); }
-  .scrollbar-thin::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
-  .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #5a6b85; }
-  .pulse-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 0 var(--success); animation: pulse 2s infinite; }
-  @keyframes pulse {
-    0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-    70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-  }
-</style>
-</head>
-<body>
-
-<!-- Header -->
-<header class="border-b border-slate-700/60 bg-slate-900/80 backdrop-blur sticky top-0 z-20">
-  <div class="max-w-[1600px] mx-auto px-6 py-4 flex items-center justify-between">
-    <div class="flex items-center gap-3">
-      <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-purple-500 to-purple-700 flex items-center justify-center">
-        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
-      </div>
-      <div>
-        <h1 class="text-lg font-semibold text-slate-100">Deal Übersicht</h1>
-        <p class="text-xs text-slate-400">Sonntag (19.04.) vs. Montag (20.04. – 03.05.)</p>
-      </div>
-    </div>
-    <div class="flex items-center gap-4 text-xs text-slate-400">
-      <span class="flex items-center gap-2"><span class="pulse-dot"></span>Live View</span>
-      <span class="hidden md:inline">Stand: <span id="lastUpdate"></span></span>
-    </div>
-  </div>
-</header>
-
-<main class="max-w-[1600px] mx-auto px-6 py-6 space-y-6">
-
-  <!-- Filter Row -->
-  <section class="card p-4">
-    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-      <div class="md:col-span-5">
-        <label class="block text-xs font-medium text-slate-400 mb-1.5">Suche</label>
-        <input id="searchInput" type="text" placeholder="ITEM, ASIN oder SKU suchen…" class="filter-input w-full" />
-      </div>
-      <div class="md:col-span-3">
-        <label class="block text-xs font-medium text-slate-400 mb-1.5">Brand</label>
-        <select id="brandFilter" class="filter-input w-full">
-          <option value="all">Alle Brands</option>
-          <option value="SP">Sportstech (SP)</option>
-          <option value="BW">Bluewheel (BW)</option>
-        </select>
-      </div>
-      <div class="md:col-span-3">
-        <label class="block text-xs font-medium text-slate-400 mb-1.5">Deal Status</label>
-        <select id="statusFilter" class="filter-input w-full">
-          <option value="all">Alle</option>
-          <option value="badge">Mit Badge</option>
-          <option value="nobadge">Ohne Badge</option>
-        </select>
-      </div>
-      <div class="md:col-span-1">
-        <button id="resetFilters" class="filter-input w-full hover:bg-slate-700 transition" title="Filter zurücksetzen">
-          <svg class="w-4 h-4 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <!-- KPI Cards -->
-  <section class="grid grid-cols-2 md:grid-cols-4 gap-6" id="kpiSection"></section>
-
-  <!-- Action Tabs -->
-  <section class="border-b border-slate-700/60">
-    <div class="flex gap-1 overflow-x-auto scrollbar-thin">
-      <button class="tab-btn active" data-tab="sunday">Sonntag (19.04.) <span class="ml-1.5 text-xs px-1.5 py-0.5 rounded bg-slate-700/70" id="cnt-sunday">35</span></button>
-      <button class="tab-btn" data-tab="monday">Montag (20.04. – 03.05.) <span class="ml-1.5 text-xs px-1.5 py-0.5 rounded bg-slate-700/70" id="cnt-monday">48</span></button>
-      <button class="tab-btn" data-tab="compare">Vergleich <span class="ml-1.5 text-xs px-1.5 py-0.5 rounded bg-slate-700/70">↔</span></button>
-      <button class="tab-btn" data-tab="charts">Visualisierung 📊</button>
-    </div>
-  </section>
-
-  <!-- Helper Text -->
-  <section class="helper-text" id="helperText">
-    Übersicht aller aktiven Deals am <strong>Sonntag, 19.04.2026</strong>. Nutze die Filter oben oder klicke auf eine Spalte zum Sortieren.
-  </section>
-
-  <!-- Tab Contents -->
-
-  <!-- Sunday Tab -->
-  <section id="tab-sunday" class="tab-content card overflow-hidden">
-    <div class="overflow-x-auto scrollbar-thin max-h-[70vh] overflow-y-auto">
-      <table id="sundayTable">
-        <thead>
-          <tr>
-            <th data-sort="itemNumber">Item Number<span class="sort-arrow">↕</span></th>
-            <th data-sort="asin">ASIN<span class="sort-arrow">↕</span></th>
-            <th data-sort="sku">SKU<span class="sort-arrow">↕</span></th>
-            <th data-sort="brand">Brand<span class="sort-arrow">↕</span></th>
-            <th data-sort="status">Status<span class="sort-arrow">↕</span></th>
-            <th data-sort="price" class="text-right">Deal Price (€)<span class="sort-arrow">↕</span></th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </div>
-  </section>
-
-  <!-- Monday Tab -->
-  <section id="tab-monday" class="tab-content card overflow-hidden hidden">
-    <div class="overflow-x-auto scrollbar-thin max-h-[70vh] overflow-y-auto">
-      <table id="mondayTable">
-        <thead>
-          <tr>
-            <th data-sort="itemNumber">Item Number<span class="sort-arrow">↕</span></th>
-            <th data-sort="asin">ASIN<span class="sort-arrow">↕</span></th>
-            <th data-sort="sku">SKU<span class="sort-arrow">↕</span></th>
-            <th data-sort="brand">Brand<span class="sort-arrow">↕</span></th>
-            <th data-sort="status">Status<span class="sort-arrow">↕</span></th>
-            <th data-sort="price" class="text-right">Deal Price (€)<span class="sort-arrow">↕</span></th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </div>
-  </section>
-
-  <!-- Compare Tab -->
-  <section id="tab-compare" class="tab-content hidden space-y-6">
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div class="card p-5">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="font-semibold text-slate-100">↔ Beibehalten</h3>
-          <span class="badge badge-both" id="cnt-both">0</span>
-        </div>
-        <p class="text-xs text-slate-400 mb-4">Item Number an beiden Tagen aktiv</p>
-        <div class="space-y-2 max-h-[450px] overflow-y-auto scrollbar-thin pr-2" id="bothList"></div>
-      </div>
-      <div class="card p-5">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="font-semibold text-slate-100">+ Neu am Montag</h3>
-          <span class="badge badge-new" id="cnt-new">0</span>
-        </div>
-        <p class="text-xs text-slate-400 mb-4">Erst ab Montag im Deal aktiv</p>
-        <div class="space-y-2 max-h-[450px] overflow-y-auto scrollbar-thin pr-2" id="newList"></div>
-      </div>
-      <div class="card p-5">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="font-semibold text-slate-100">− Entfallen ab Montag</h3>
-          <span class="badge badge-dropped" id="cnt-dropped">0</span>
-        </div>
-        <p class="text-xs text-slate-400 mb-4">Nur am Sonntag im Deal aktiv</p>
-        <div class="space-y-2 max-h-[450px] overflow-y-auto scrollbar-thin pr-2" id="droppedList"></div>
-      </div>
-    </div>
-    <div class="card p-5">
-      <h3 class="font-semibold text-slate-100 mb-4">Preisvergleich beibehaltener Produkte</h3>
-      <p class="text-xs text-slate-400 mb-4">Vergleich der Deal-Preise zwischen Sonntag und Montag für identische Item Numbers (kann unterschiedliche ASINs umfassen)</p>
-      <div class="overflow-x-auto scrollbar-thin">
-        <table id="priceCompareTable">
-          <thead>
-            <tr>
-              <th>Item Number</th>
-              <th>Brand</th>
-              <th class="text-right">Sonntag €</th>
-              <th class="text-right">Montag €</th>
-              <th class="text-right">Δ €</th>
-              <th class="text-right">Δ %</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- Charts Tab -->
-  <section id="tab-charts" class="tab-content hidden space-y-6">
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div class="card p-5">
-        <h3 class="font-semibold text-slate-100 mb-1">Deal-Anzahl nach Brand</h3>
-        <p class="text-xs text-slate-400 mb-4">Sonntag vs. Montag</p>
-        <div style="height:280px"><canvas id="brandChart"></canvas></div>
-      </div>
-      <div class="card p-5">
-        <h3 class="font-semibold text-slate-100 mb-1">Badge-Verteilung</h3>
-        <p class="text-xs text-slate-400 mb-4">Mit vs. Ohne Badge je Tag</p>
-        <div style="height:280px"><canvas id="badgeChart"></canvas></div>
-      </div>
-      <div class="card p-5">
-        <h3 class="font-semibold text-slate-100 mb-1">Deal-Preis Verteilung</h3>
-        <p class="text-xs text-slate-400 mb-4">Anzahl Deals pro Preis-Bucket</p>
-        <div style="height:280px"><canvas id="priceDistChart"></canvas></div>
-      </div>
-      <div class="card p-5">
-        <h3 class="font-semibold text-slate-100 mb-1">Deal-Volumen Vergleich</h3>
-        <p class="text-xs text-slate-400 mb-4">Summe Deal-Preise je Tag (€)</p>
-        <div style="height:280px"><canvas id="volumeChart"></canvas></div>
-      </div>
-    </div>
-  </section>
-
-  <footer class="text-center text-xs text-slate-500 pt-6 pb-4">
-    MCC Prozess Control Center · Sportstech Channel Management · Otto-Standard v2026.04
-  </footer>
-</main>
-
+:root{--bg:#0f1420;--panel:#171c2c;--panel2:#1e2437;--border:#2a3150;--text:#e8ecf5;--muted:#8892b0;--accent:#8b5cf6;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:24px 32px;background:linear-gradient(180deg,#1a1f35,var(--bg));border-bottom:1px solid var(--border)}
+h1{margin:0;font-size:22px;font-weight:600}
+.sub{color:var(--muted);font-size:13px;margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;padding:20px 32px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.card .k{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+.card .v{font-size:22px;font-weight:600;margin-top:4px}
+.card .v.acc{color:var(--accent)}.card .v.ok{color:var(--green)}.card .v.warn{color:var(--amber)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;padding:0 32px 12px}
+.toolbar input,.toolbar select{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:8px;font-size:13px}
+.toolbar input{flex:1;min-width:220px}
+.wrap{padding:0 32px 40px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);font-size:13px;white-space:nowrap}
+th{background:var(--panel2);color:var(--muted);font-weight:600;text-transform:uppercase;font-size:11px;letter-spacing:.5px;cursor:pointer;user-select:none}
+th:hover{color:var(--text)}
+tr:hover td{background:rgba(139,92,246,.05)}
+.price{font-variant-numeric:tabular-nums;font-weight:500}
+.delta{font-size:12px;padding:2px 6px;border-radius:4px;font-weight:600}
+.delta.down{background:rgba(34,197,94,.15);color:var(--green)}
+.delta.up{background:rgba(239,68,68,.15);color:var(--red)}
+.delta.same{background:rgba(136,146,176,.15);color:var(--muted)}
+.badge{font-size:11px;padding:2px 8px;border-radius:999px;font-weight:600}
+.badge.appr{background:rgba(34,197,94,.15);color:var(--green)}
+.badge.rej{background:rgba(239,68,68,.15);color:var(--red)}
+.rating{color:var(--amber)}.muted{color:var(--muted)}
+.new{background:linear-gradient(90deg,rgba(139,92,246,.1),transparent);border-left:2px solid var(--accent)}
+footer{text-align:center;padding:20px;color:var(--muted);font-size:12px}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+</style></head><body>
+<header><h1>Deal-Übersicht · Amazon DE</h1><div class="sub" id="sub">Lade Daten…</div></header>
+<div class="stats" id="stats"></div>
+<div class="toolbar">
+<input id="q" placeholder="Suche (Item, ASIN, SKU)…">
+<select id="fStatus"><option value="">Alle Status</option><option>APPROVED</option><option>REJECTED</option></select>
+<select id="fDelta"><option value="">Alle Preis-Änderungen</option><option value="down">Günstiger geworden</option><option value="up">Teurer geworden</option><option value="same">Unverändert</option><option value="new">Neu (ohne Vorgänger)</option></select>
+</div>
+<div class="wrap"><table id="t"><thead><tr>
+<th data-k="item">Item</th><th data-k="asin">ASIN</th>
+<th data-k="stars">★</th><th data-k="reviews">Reviews</th>
+<th data-k="status">Status</th>
+<th data-k="current" style="text-align:right">Preis</th>
+<th data-k="lastDeal" style="text-align:right">Letzter Deal</th>
+<th data-k="currDeal" style="text-align:right">Aktueller Deal</th>
+<th data-k="discountPct" style="text-align:right">Rabatt</th>
+<th data-k="dealDelta" style="text-align:right">Δ vs. letzter</th>
+<th data-k="start">Start</th><th data-k="end">Ende</th>
+</tr></thead><tbody></tbody></table></div>
+<footer>Confirmed Deals · Stand 22.04.2026 · <a href="https://github.com/MysteriousLoko/deal-uebersicht">Repo</a></footer>
 <script>
-/* ---------- DATEN ---------- */
-const sunday = [
-  {itemNumber:"BW_HX310s_BS",asin:"B0DTTZXSZ3",sku:"INN4657-RELDE-BW_HX310s_BS-01",status:"Yes",price:211.65},
-  {itemNumber:"BW_HX310s_RS",asin:"B0DTTZXQPM",sku:"INN4657-RELDE-BW_HX310s_RS-01",status:"Yes",price:211.65},
-  {itemNumber:"BW_HX510_RD",asin:"B0FN4PLXCX",sku:"INN260709-AMZDE-BW_HX510_RD-01",status:"Yes",price:254.15},
-  {itemNumber:"SP_AquaElite_WN",asin:"B0F24CPLTW",sku:"INN54249-AMZDE-SP_AquaElite_WN-01",status:"Yes",price:1273},
-  {itemNumber:"SP_BRT500",asin:"B07Z2VNV7H",sku:"INN09389-ALTDE-SP_BRT500-01",status:"Yes",price:145},
-  {itemNumber:"SP_HGX300",asin:"B0CLYLCX2Q",sku:"INN68270-RELDE-SP_HGX300-01",status:"Yes",price:1189},
-  {itemNumber:"SP_HTX100",asin:"B0DSLHKRJW",sku:"INN151295-DealDE-SP_HTX100-01",status:"Yes",price:132},
-  {itemNumber:"SP_KS260",asin:"B08KQ9BL13",sku:"INN44150-RELDE-SP_KS260-01",status:"Yes",price:23.76},
-  {itemNumber:"SP_Pullmate",asin:"B0FFT9J34S",sku:"INN92952-AMZDE-SP_Pullmate-01",status:"Yes",price:40},
-  {itemNumber:"SP_sBike_BL_10inch",asin:"B0G3B6WB95",sku:"INN19813-AMZDE-SP_sBike_10.1inch",status:"Yes",price:848},
-  {itemNumber:"SP_sBike_Lite_BL",asin:"B0F99C5RBP",sku:"INN2165-RELDE-SP_sBike_Lite-06",status:"Yes",price:745},
-  {itemNumber:"SP_sCross",asin:"B0G57CQSYB",sku:"INN260796-AMZDE-SP_sCross-01",status:"Yes",price:948},
-  {itemNumber:"SP_sPad1000",asin:"B0GLZWXHCR",sku:"INN987624-AMZDE-SP_sPad1000-NEWSAVE",status:"Yes",price:313.65},
-  {itemNumber:"SP_sPulse",asin:"B0BDMDWJZY",sku:"INN48348-AMZDE-SP_sPulse-02",status:"Yes",price:59.49},
-  {itemNumber:"SP_sRow_Lite",asin:"B0GFDSSGCL",sku:"INN75849-AMZDE-SP_sRow_Lite",status:"Yes",price:679},
-  {itemNumber:"SP_sTread_Pro_10inch",asin:"B0G2Y7SCR9",sku:"INN2567-AMZDE-SP_sTread_Pro_10.1inch",status:"Yes",price:1274},
-  {itemNumber:"SP_sVibe",asin:"B0DKPDZN1N",sku:"INN74488-AMZDE-sVibe-01",status:"Yes",price:254.15},
-  {itemNumber:"SP_swalk_Fold",asin:"B0FN7XJLGG",sku:"INN74327-AMZDE-SP_sWalk_Fold",status:"Yes",price:279},
-  {itemNumber:"SP_VP500",asin:"B07JHHGQNJ",sku:"INN52058-AMZDE-SP_VP500_BL-02",status:"Yes",price:397},
-  {itemNumber:"BW_HX310s_BL",asin:"B0DTTXDDMS",sku:"INN4657-RELDE-BW_HX310s_BL-01",status:"Yes without Badge",price:211.65},
-  {itemNumber:"SP_AH300_30_2B",asin:"B07S94LCNL",sku:"INN79223-AMZDE-SP_AH300_30_2B-01",status:"Yes without Badge",price:127.46},
-  {itemNumber:"SP_AquaElite_OAK_10inch",asin:"B0GQZNDZZG",sku:"INN1895-AMZDE-SP_AquaElite_OAK-10.1_inch",status:"Yes without Badge",price:1104.15},
-  {itemNumber:"SP_BRT150_BL",asin:"B0DSLCB5GN",sku:"INN74963-DealDE-SP_BRT150-01",status:"Yes without Badge",price:152.15},
-  {itemNumber:"SP_F37s",asin:"B075SJ6C9F",sku:"INN24197-AMZDE-SP_F37s-01",status:"Yes without Badge",price:976.65},
-  {itemNumber:"SP_HGX200",asin:"B0GMF2TRPY",sku:"INN78257-AMZDE-SP_HGX200-NEWSAVE",status:"Yes without Badge",price:934.15},
-  {itemNumber:"SP_KS350",asin:"B08PD3BGQF",sku:"INN26928-RELDE-SP_KS350-01",status:"Yes without Badge",price:59.46},
-  {itemNumber:"SP_PROwer_Oak",asin:"B0DVTBR838",sku:"INN3108-AMZDE-SP_PROwer_OAK-02",status:"Yes without Badge",price:220.15},
-  {itemNumber:"SP_sTread_Fold_Pro",asin:"B0FGPVGQVB",sku:"INN260796-ALTDE-SP_sTread_Fold_Pro",status:"Yes without Badge",price:509.15},
-  {itemNumber:"SP_sWalk_GWD",asin:"B0FMRPRN2K",sku:"INN57327-AMZDE-SP_sWalk_GWD-02",status:"Yes without Badge",price:254.15},
-  {itemNumber:"SP_sWalk_LWD",asin:"B0FMRRJRR3",sku:"INN68255-AMZDE-SP_sWalk_LWD-02",status:"Yes without Badge",price:254.15},
-  {itemNumber:"SP_SXM200",asin:"B0DW46F58V",sku:"INN2910-AMZDE-SP_SXM200-01",status:"Yes without Badge",price:2400},
-  {itemNumber:"SP_VP250_BL",asin:"B07L424HW1",sku:"INN10197-ALTDE-SP_VP250_BL-02",status:"Yes without Badge",price:169.15},
-  {itemNumber:"SP_VP275",asin:"B0DKPFGZYW",sku:"INN57964-AMZDE-SP_VP275-01",status:"Yes without Badge",price:169.15},
-  {itemNumber:"SP_WRX1000_WN",asin:"B0FJFW1VMS",sku:"INN48490-ALTDE-SP_WRX1000_WN-07",status:"Yes without Badge",price:849.15},
-  {itemNumber:"SP_X150",asin:"B0DSLD5LHT",sku:"INN98932-DealDE-SP_X150-01",status:"Yes without Badge",price:152.15}
-];
-
-const monday = [
-  {itemNumber:"SP_BRT400",asin:"B08BTRGWV9",sku:"INN44138-RELDE-SP_BRT400-01",status:"Yes",price:127},
-  {itemNumber:"SP_F75",asin:"B07F93PM31",sku:"INN756475-AMZDE-SP_F75_V2-01",status:"Yes",price:2119},
-  {itemNumber:"SP_PT300",asin:"B076CQYBBK",sku:"INN09607-AMZDE-SP_PT300_V2-01",status:"Yes",price:169},
-  {itemNumber:"SP_sBike_BL",asin:"B0FC2F474K",sku:"INN19199-AMZDE-SP_sBike_21.inch",status:"Yes",price:1210},
-  {itemNumber:"SP_sPad500",asin:"B0DNR4H57P",sku:"INN92953-RELDE-SP_sPad500-01",status:"Yes",price:264},
-  {itemNumber:"SP_sWalk_Lite",asin:"B0DHHBH1WS",sku:"INN92047-REZDE-SP_sWalk_Lite-02",status:"Yes",price:186},
-  {itemNumber:"SP_sWalk_Plus",asin:"B0GFWTL7HX",sku:"INN79316-AMZDE-SP_sWalk_Plus-Save",status:"Yes",price:299},
-  {itemNumber:"SP_Walkmate",asin:"B0DW95CN6B",sku:"INN1810-AMZDE-SP_WalkMate-01",status:"Yes",price:143},
-  {itemNumber:"SP_WRX500",asin:"B0G6DLK8KV",sku:"INN56742-AMZDE-SP_WRX500-01",status:"Yes",price:296},
-  {itemNumber:"BW_HX310s_CA",asin:"B0DTV4CP5K",sku:"INN4657-RELDE-BW_HX310s_CA-01",status:"Yes",price:187},
-  {itemNumber:"BW_HX510_BLUE",asin:"B0FN4K33QL",sku:"INN260709-AMZDE-BW_HX510_Blue-01",status:"Yes",price:254.15},
-  {itemNumber:"BW_HX510_WT",asin:"B0FN4MGGCZ",sku:"INN260709-AMZDE-BW_HX510_WT-01",status:"Yes",price:254},
-  {itemNumber:"BW_HX720_BLUE",asin:"B0GPD3CWV8",sku:"INN546784-AMZDE-BW_HX720_BLUE-02",status:"Yes",price:168},
-  {itemNumber:"BW_HX720_ROS",asin:"B0GPDC98QJ",sku:"INN546758-AMZDE-BW_HX720_ROS-02",status:"Yes",price:168},
-  {itemNumber:"SP_AH150_40",asin:"B08HS3GR5N",sku:"INN00030-AMZDE-SP_AH150_40-01",status:"Yes",price:79},
-  {itemNumber:"SP_AH300_20",asin:"B07S94L6QQ",sku:"INN44460-ALTDE-SP_AH300_20-02",status:"Yes",price:76},
-  {itemNumber:"SP_AquaElite_OAK",asin:"B0F29XQXXY",sku:"INN4899-AMZDE-SP_AquaElite_OAK-01",status:"Yes",price:1273},
-  {itemNumber:"SP_AquaElite_WN",asin:"B0GQZLS7GG",sku:"INN68904-AMZDE-SP_AquaElite_WN-02",status:"Yes",price:1273},
-  {itemNumber:"SP_BRT150_BL",asin:"B07MK56Z52",sku:"INN09338-AMZDE-SP_BRT150_BL-01",status:"Yes",price:126},
-  {itemNumber:"SP_F31s",asin:"B0BFBMGR81",sku:"INN25462-AMZDE-SP_F31s-01",status:"Yes",price:665},
-  {itemNumber:"SP_F37s",asin:"B0CW3N6TQZ",sku:"INN79251-DealDE-SP_F37s-02",status:"Yes",price:918},
-  {itemNumber:"SP_HGX100",asin:"B07CVKJ4NF",sku:"INN09570-AMZDE-SP_HGX100-01",status:"Yes",price:800},
-  {itemNumber:"SP_HGX150",asin:"B0F7RM23ZT",sku:"INN2202-AMZDE-SP_HGX150-02",status:"Yes",price:841},
-  {itemNumber:"SP_HGX50",asin:"B0FRS8ZT5S",sku:"INN68270-AMZDE-SP_HGX50_01",status:"Yes",price:509.15},
-  {itemNumber:"SP_sBike_Lite_BL",asin:"B0F63FM447",sku:"INN2696-DealDE-SP_sBike_Lite_BL-05",status:"Yes",price:709},
-  {itemNumber:"SP_sPad1000",asin:"B0G6LD2TRV",sku:"INN95512-AMZDE-SP_sPad1000-save-test",status:"Yes",price:312},
-  {itemNumber:"SP_sProRun",asin:"B0F9L1STZ5",sku:"INN1810-AMZDE-SP_sProRun-08",status:"Yes",price:249},
-  {itemNumber:"SP_sRow_10inch",asin:"B0G2Y7GKVL",sku:"INN8754-AMZDE-SP_sRow_10inch",status:"Yes",price:849.15},
-  {itemNumber:"SP_sTread_lite",asin:"B0CVXVLBRK",sku:"INN79234-AMZDE-SP_sTread_lite-04",status:"Yes",price:945},
-  {itemNumber:"SP_swalk_Fold",asin:"B0FWCJ55RZ",sku:"INN26077-AMZDE-SP_sWalk_Fold_03",status:"Yes",price:262},
-  {itemNumber:"SP_sWalk_GR",asin:"B0GFNT879L",sku:"INN77825-AMZDE-SP_sWalk_GR-SAVE",status:"Yes",price:247},
-  {itemNumber:"SP_SX200",asin:"B0DSLLJ7NT",sku:"INN298646-DealDE-SP_SX200-01",status:"Yes",price:338},
-  {itemNumber:"SP_VX350",asin:"B0DTV2QD3P",sku:"INN1969-RELDE-SP_VX350-01",status:"Yes",price:113},
-  {itemNumber:"SP_PROwer_Oak",asin:"B0DRPJQJRQ",sku:"INN230397-AMZDE-SP_PROwer_OAK-01",status:"Yes without Badge",price:220},
-  {itemNumber:"SP_CX625",asin:"B0GS5QSLHK",sku:"INN564792-AMZDE_CX625-11",status:"Yes without Badge",price:424.15},
-  {itemNumber:"SP_CX700",asin:"B09NY7KLTJ",sku:"INN30639-AMZDE-SP_CX700-02",status:"Yes without Badge",price:662},
-  {itemNumber:"SP_F37s_Pro",asin:"B08XQVQXFJ",sku:"INN78348-AMZDE-SP_F37s_Pro-01",status:"Yes without Badge",price:1104.15},
-  {itemNumber:"SP_KS400",asin:"B075M9KFZ8",sku:"INN44151-RELDE-SP_KS400-01",status:"Yes without Badge",price:59},
-  {itemNumber:"SP_sTread_Fold_Pro",asin:"B0GJD8R9NV",sku:"INN8675436-AMZDE-SP_sTread_Fold_Pro-SAVE",status:"Yes without Badge",price:508},
-  {itemNumber:"SP_sVibe",asin:"B0GMDKQL29",sku:"INN980825-AMZDE-SP_sVibe-NEWSAVE",status:"Yes without Badge",price:296.65},
-  {itemNumber:"SP_sWalk_GWD",asin:"B0GMG6CBV5",sku:"INN500143-AMZDE-SP_sWalk_GWD-NEWSAVE",status:"Yes without Badge",price:254.15},
-  {itemNumber:"SP_sWalk_Lite_PLus",asin:"B0DNMYT9BF",sku:"INN80812-AMZDE-SP_sWalk_Lite_Plus-01",status:"Yes without Badge",price:254.15},
-  {itemNumber:"SP_sWalk_LWD",asin:"B0GPQD7Y9Q",sku:"INN80250-AMZDE-SP_sWalk_LWD-NEWSAVE",status:"Yes without Badge",price:254.15},
-  {itemNumber:"SP_SXM150",asin:"B0DW8VGBFR",sku:"INN2910-AMZDE-SP_SXM150-01",status:"Yes without Badge",price:999},
-  {itemNumber:"SP_VP250_BL",asin:"B0GMDGRY4W",sku:"INN51980-AMZDE-SP_VP250_BL-NEWSAVE",status:"Yes without Badge",price:168},
-  {itemNumber:"SP_VP275",asin:"B0GMG5N3CQ",sku:"INN88064-AMZDE-SP_VP275-NEWSAVE",status:"Yes without Badge",price:168},
-  {itemNumber:"SP_VP400_BL",asin:"B0GMFH4JG5",sku:"INN99866-AMZDE-SP_VP400_BL-NEWSAVE",status:"Yes without Badge",price:322.15},
-  {itemNumber:"SP_X150",asin:"B06XBGFY9M",sku:"INN32181-RELDE-SP_X150-02",status:"Yes without Badge",price:152.15}
-];
-
-/* ---------- HELPER ---------- */
-const fmtEur = n => new Intl.NumberFormat('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2}).format(n);
-const fmtInt = n => new Intl.NumberFormat('de-DE').format(n);
-const getBrand = item => item.itemNumber.startsWith("BW_") ? "BW" : "SP";
-const isBadge = item => item.status === "Yes";
-
-let activeTab = "sunday";
-let sortState = { sunday:{key:null,dir:1}, monday:{key:null,dir:1} };
-
-function brandBadge(b) {
-  return b === "BW"
-    ? '<span class="badge badge-bw">BW</span>'
-    : '<span class="badge badge-sp">SP</span>';
-}
-function statusBadge(s) {
-  return s === "Yes"
-    ? '<span class="badge badge-yes">✓ Mit Badge</span>'
-    : '<span class="badge badge-no">○ Ohne Badge</span>';
-}
-
-/* ---------- KPI BERECHNUNG ---------- */
-function computeKPIs(data) {
-  const total = data.length;
-  const withBadge = data.filter(isBadge).length;
-  const withoutBadge = total - withBadge;
-  const sumPrice = data.reduce((a,b)=>a+b.price,0);
-  const avgPrice = total ? sumPrice / total : 0;
-  const bw = data.filter(d=>getBrand(d)==="BW").length;
-  const sp = data.filter(d=>getBrand(d)==="SP").length;
-  return { total, withBadge, withoutBadge, sumPrice, avgPrice, bw, sp };
-}
-
-function renderKPIs() {
-  const data = activeTab === "monday" ? filtered(monday) : filtered(sunday);
-  const k = computeKPIs(data);
-  const dayLabel = activeTab === "monday" ? "Montag" : "Sonntag";
-  document.getElementById("kpiSection").innerHTML = `
-    <div class="card kpi-card">
-      <div class="kpi-label">Aktive Deals</div>
-      <div class="kpi-value">${k.total}</div>
-      <div class="kpi-sub">${dayLabel} · gefiltert</div>
-    </div>
-    <div class="card kpi-card">
-      <div class="kpi-label">Mit Badge</div>
-      <div class="kpi-value text-emerald-400">${k.withBadge}</div>
-      <div class="kpi-sub">${k.total ? Math.round(k.withBadge/k.total*100) : 0}% der aktiven Deals</div>
-    </div>
-    <div class="card kpi-card">
-      <div class="kpi-label">Ohne Badge</div>
-      <div class="kpi-value text-amber-400">${k.withoutBadge}</div>
-      <div class="kpi-sub">${k.total ? Math.round(k.withoutBadge/k.total*100) : 0}% der aktiven Deals</div>
-    </div>
-    <div class="card kpi-card">
-      <div class="kpi-label">Ø Deal Preis</div>
-      <div class="kpi-value text-purple-400">€ ${fmtEur(k.avgPrice)}</div>
-      <div class="kpi-sub">Σ € ${fmtEur(k.sumPrice)} · BW ${k.bw} / SP ${k.sp}</div>
-    </div>
-  `;
-}
-
-/* ---------- FILTER ---------- */
-function filtered(data) {
-  const q = document.getElementById("searchInput").value.trim().toLowerCase();
-  const brand = document.getElementById("brandFilter").value;
-  const status = document.getElementById("statusFilter").value;
-  return data.filter(d => {
-    if (brand !== "all" && getBrand(d) !== brand) return false;
-    if (status === "badge" && !isBadge(d)) return false;
-    if (status === "nobadge" && isBadge(d)) return false;
-    if (q && !(d.itemNumber.toLowerCase().includes(q) || d.asin.toLowerCase().includes(q) || d.sku.toLowerCase().includes(q))) return false;
-    return true;
-  });
-}
-
-/* ---------- TABLES ---------- */
-function rowHTML(d) {
-  return `<tr>
-    <td class="font-medium">${d.itemNumber}</td>
-    <td><a href="https://www.amazon.de/dp/${d.asin}" target="_blank" rel="noopener" class="mono text-purple-300 hover:text-purple-200 underline-offset-2 hover:underline">${d.asin}</a></td>
-    <td class="mono">${d.sku}</td>
-    <td>${brandBadge(getBrand(d))}</td>
-    <td>${statusBadge(d.status)}</td>
-    <td class="text-right price">€ ${fmtEur(d.price)}</td>
-  </tr>`;
-}
-
-function renderTable(which) {
-  const data = filtered(which === "sunday" ? sunday : monday);
-  const s = sortState[which];
-  if (s.key) {
-    data.sort((a,b)=>{
-      let av,bv;
-      if (s.key === "brand") { av=getBrand(a); bv=getBrand(b); }
-      else { av=a[s.key]; bv=b[s.key]; }
-      if (typeof av === "number") return (av-bv)*s.dir;
-      return String(av).localeCompare(String(bv))*s.dir;
-    });
-  }
-  const tbody = document.querySelector(`#${which}Table tbody`);
-  tbody.innerHTML = data.map(rowHTML).join("") || `<tr><td colspan="6" class="text-center text-slate-500 py-8">Keine Treffer</td></tr>`;
-  document.querySelectorAll(`#${which}Table thead th`).forEach(th => {
-    th.classList.remove("sorted");
-    th.querySelector(".sort-arrow").textContent = "↕";
-    if (th.dataset.sort === s.key) {
-      th.classList.add("sorted");
-      th.querySelector(".sort-arrow").textContent = s.dir === 1 ? "↑" : "↓";
-    }
-  });
-}
-
-/* ---------- SORT ---------- */
-document.querySelectorAll("#sundayTable thead th, #mondayTable thead th").forEach(th => {
-  th.addEventListener("click", () => {
-    const which = th.closest("table").id === "sundayTable" ? "sunday" : "monday";
-    const key = th.dataset.sort;
-    const s = sortState[which];
-    s.dir = (s.key === key) ? -s.dir : 1;
-    s.key = key;
-    renderTable(which);
-  });
-});
-
-/* ---------- COMPARE ---------- */
-function renderCompare() {
-  const sundayMap = new Map(sunday.map(d => [d.itemNumber, d]));
-  const mondayMap = new Map(monday.map(d => [d.itemNumber, d]));
-  const both = [], onlyMonday = [], onlySunday = [];
-  for (const [k,v] of mondayMap) {
-    if (sundayMap.has(k)) both.push({sun: sundayMap.get(k), mon: v});
-    else onlyMonday.push(v);
-  }
-  for (const [k,v] of sundayMap) if (!mondayMap.has(k)) onlySunday.push(v);
-
-  const itemHTML = (d, extra="") => `
-    <div class="flex items-center justify-between p-2.5 rounded-md bg-slate-800/50 hover:bg-slate-800 transition border border-slate-700/40">
-      <div class="min-w-0 flex-1">
-        <div class="font-medium text-sm text-slate-100 truncate">${d.itemNumber}</div>
-        <div class="mono text-xs text-slate-400 truncate">${d.asin}</div>
-      </div>
-      <div class="flex items-center gap-2 ml-3">
-        ${brandBadge(getBrand(d))}
-        <div class="text-sm price text-slate-200 whitespace-nowrap">€ ${fmtEur(d.price)}</div>
-      </div>
-    </div>${extra}`;
-
-  document.getElementById("bothList").innerHTML =
-    both.map(({sun,mon}) => itemHTML(mon)).join("") || `<div class="text-slate-500 text-sm text-center py-4">—</div>`;
-  document.getElementById("newList").innerHTML =
-    onlyMonday.map(d => itemHTML(d)).join("") || `<div class="text-slate-500 text-sm text-center py-4">—</div>`;
-  document.getElementById("droppedList").innerHTML =
-    onlySunday.map(d => itemHTML(d)).join("") || `<div class="text-slate-500 text-sm text-center py-4">—</div>`;
-
-  document.getElementById("cnt-both").textContent = both.length;
-  document.getElementById("cnt-new").textContent = onlyMonday.length;
-  document.getElementById("cnt-dropped").textContent = onlySunday.length;
-
-  // Preisvergleich Tabelle
-  const tbody = document.querySelector("#priceCompareTable tbody");
-  tbody.innerHTML = both.map(({sun,mon}) => {
-    const delta = mon.price - sun.price;
-    const pct = sun.price ? (delta / sun.price * 100) : 0;
-    const cls = delta > 0.01 ? "text-rose-400" : delta < -0.01 ? "text-emerald-400" : "text-slate-400";
-    const sign = delta > 0.01 ? "+" : "";
-    return `<tr>
-      <td class="font-medium">${mon.itemNumber}</td>
-      <td>${brandBadge(getBrand(mon))}</td>
-      <td class="text-right price">€ ${fmtEur(sun.price)}</td>
-      <td class="text-right price">€ ${fmtEur(mon.price)}</td>
-      <td class="text-right price ${cls}">${sign}€ ${fmtEur(delta)}</td>
-      <td class="text-right price ${cls}">${sign}${fmtEur(pct)} %</td>
-    </tr>`;
-  }).join("") || `<tr><td colspan="6" class="text-center text-slate-500 py-6">Keine gemeinsamen Item Numbers</td></tr>`;
-}
-
-/* ---------- CHARTS ---------- */
-let charts = {};
-function renderCharts() {
-  Object.values(charts).forEach(c => c?.destroy());
-  const baseOpts = {
-    responsive: true, maintainAspectRatio: false,
-    plugins: {
-      legend: { labels: { color: '#cbd5e1', font: { size: 12 } } },
-      tooltip: { backgroundColor: '#1e293b', titleColor: '#f1f5f9', bodyColor: '#cbd5e1', borderColor: '#475569', borderWidth: 1 }
-    },
-    scales: {
-      x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(71,85,105,0.3)' } },
-      y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(71,85,105,0.3)' }, beginAtZero: true }
-    }
-  };
-
-  const sK = computeKPIs(sunday);
-  const mK = computeKPIs(monday);
-
-  // Brand
-  charts.brand = new Chart(document.getElementById('brandChart'), {
-    type: 'bar',
-    data: {
-      labels: ['Bluewheel', 'Sportstech'],
-      datasets: [
-        { label: 'Sonntag', data: [sK.bw, sK.sp], backgroundColor: '#a78bfa' },
-        { label: 'Montag', data: [mK.bw, mK.sp], backgroundColor: '#3b82f6' }
-      ]
-    },
-    options: baseOpts
-  });
-
-  // Badge Stack
-  charts.badge = new Chart(document.getElementById('badgeChart'), {
-    type: 'bar',
-    data: {
-      labels: ['Sonntag', 'Montag'],
-      datasets: [
-        { label: 'Mit Badge', data: [sK.withBadge, mK.withBadge], backgroundColor: '#10b981' },
-        { label: 'Ohne Badge', data: [sK.withoutBadge, mK.withoutBadge], backgroundColor: '#f59e0b' }
-      ]
-    },
-    options: { ...baseOpts, scales: { x: { ...baseOpts.scales.x, stacked: true }, y: { ...baseOpts.scales.y, stacked: true } } }
-  });
-
-  // Price Distribution
-  const buckets = [
-    {label: '0-100', min: 0, max: 100},
-    {label: '100-250', min: 100, max: 250},
-    {label: '250-500', min: 250, max: 500},
-    {label: '500-1000', min: 500, max: 1000},
-    {label: '1000-2000', min: 1000, max: 2000},
-    {label: '2000+', min: 2000, max: Infinity}
-  ];
-  const sBuckets = buckets.map(b => sunday.filter(d => d.price >= b.min && d.price < b.max).length);
-  const mBuckets = buckets.map(b => monday.filter(d => d.price >= b.min && d.price < b.max).length);
-  charts.priceDist = new Chart(document.getElementById('priceDistChart'), {
-    type: 'bar',
-    data: {
-      labels: buckets.map(b => '€ ' + b.label),
-      datasets: [
-        { label: 'Sonntag', data: sBuckets, backgroundColor: '#a78bfa' },
-        { label: 'Montag', data: mBuckets, backgroundColor: '#3b82f6' }
-      ]
-    },
-    options: baseOpts
-  });
-
-  // Volume
-  charts.volume = new Chart(document.getElementById('volumeChart'), {
-    type: 'doughnut',
-    data: {
-      labels: [`Sonntag (€ ${fmtEur(sK.sumPrice)})`, `Montag (€ ${fmtEur(mK.sumPrice)})`],
-      datasets: [{
-        data: [sK.sumPrice, mK.sumPrice],
-        backgroundColor: ['#a78bfa', '#3b82f6'],
-        borderColor: '#1e293b', borderWidth: 3
-      }]
-    },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1' } } } }
-  });
-}
-
-/* ---------- TABS ---------- */
-function setActiveTab(tab) {
-  activeTab = tab;
-  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-  document.querySelectorAll(".tab-content").forEach(c => c.classList.add("hidden"));
-  document.getElementById("tab-" + tab).classList.remove("hidden");
-
-  const helpers = {
-    sunday: 'Übersicht aller aktiven Deals am <strong>Sonntag, 19.04.2026</strong>. Klicke auf eine Spalte zum Sortieren.',
-    monday: 'Übersicht aller aktiven Deals von <strong>Montag, 20.04. bis 03.05.2026</strong>. Klicke auf eine Spalte zum Sortieren.',
-    compare: '<strong>Vergleichsansicht:</strong> Beibehaltene Item Numbers (links), neu hinzugekommene Deals am Montag (mitte), entfallene Deals (rechts).',
-    charts: '<strong>Visualisierung:</strong> Aggregierte Auswertungen über alle Deals — unabhängig von den Filtern oben.'
-  };
-  document.getElementById("helperText").innerHTML = helpers[tab];
-
-  if (tab === "sunday") renderTable("sunday");
-  if (tab === "monday") renderTable("monday");
-  if (tab === "compare") renderCompare();
-  if (tab === "charts") renderCharts();
-  renderKPIs();
-}
-
-document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => setActiveTab(b.dataset.tab)));
-
-/* ---------- FILTER EVENTS ---------- */
-function refreshActive() {
-  if (activeTab === "sunday") renderTable("sunday");
-  if (activeTab === "monday") renderTable("monday");
-  renderKPIs();
-}
-document.getElementById("searchInput").addEventListener("input", refreshActive);
-document.getElementById("brandFilter").addEventListener("change", refreshActive);
-document.getElementById("statusFilter").addEventListener("change", refreshActive);
-document.getElementById("resetFilters").addEventListener("click", () => {
-  document.getElementById("searchInput").value = "";
-  document.getElementById("brandFilter").value = "all";
-  document.getElementById("statusFilter").value = "all";
-  refreshActive();
-});
-
-/* ---------- INIT ---------- */
-document.getElementById("cnt-sunday").textContent = sunday.length;
-document.getElementById("cnt-monday").textContent = monday.length;
-document.getElementById("lastUpdate").textContent = new Date().toLocaleString('de-DE', {dateStyle:'short', timeStyle:'short'});
-setActiveTab("sunday");
-</script>
-</body>
-</html>
+const RAW=`SP_CX700|B09NY7KLTJ|INN30639-AMZDE-SP_CX700-02|4.3|374|APPROVED|869.00|20.4.2026|3.5.2026|738.65|661.00
+SP_F37s_Pro|B08XQVQXFJ|INN78348-AMZDE-SP_F37s_Pro-01|3.9|6|APPROVED|1299.00|20.4.2026|3.5.2026|1048.00|976.00
+SP_sWalk_Lite_PLus|B0DNMYT9BF|INN80812-AMZDE-SP_sWalk_Lite_Plus-01|4.3|1251|APPROVED|299.00|20.4.2026|3.5.2026|254.00|241.00
+SP_SX175|B0GFSPSXPP|INN95634-AMZDE-SP_SX175-01|4.3|133|APPROVED|399.00|20.4.2026|3.5.2026|338.00|287.00
+SP_X150|B06XBGFY9M|INN32181-RELDE-SP_X150-02|4.4|1256|APPROVED|179.00|20.4.2026|3.5.2026|152.15|142.00
+BW_HX310s_CA|B0DTV4CP5K|INN4657-RELDE-BW_HX310s_CA-01|4.5|176|APPROVED|249.00|20.4.2026|3.5.2026|211.65|187.00
+BW_HX510_BLUE|B0FN4K33QL|INN260709-AMZDE-BW_HX510_Blue-01|4|850|APPROVED|299.00|20.4.2026|3.5.2026|254.15|254.15
+BW_HX510_WT|B0FN4MGGCZ|INN260709-AMZDE-BW_HX510_WT-01|4|850|APPROVED|299.00|20.4.2026|3.5.2026|254.15|254.00
+BW_HX720_BLUE|B0GPD3CWV8|INN546784-AMZDE-BW_HX720_BLUE-02|5|13|APPROVED|199.00|20.4.2026|3.5.2026|169.00|168.00
+BW_HX720_ROS|B0GPDC98QJ|INN546758-AMZDE-BW_HX720_ROS-02|5|13|APPROVED|199.00|20.4.2026|3.5.2026|169.15|168.00
+SP_AH150_40|B08HS3GR5N|INN00030-AMZDE-SP_AH150_40-01|4.2|717|APPROVED|99.99|20.4.2026|3.5.2026|79.00|79.00
+SP_AH300_20|B07S94L6QQ|INN44460-ALTDE-SP_AH300_20-02|4.6|1697|APPROVED|99.99|20.4.2026|3.5.2026|78.00|76.00
+SP_AquaElite_OAK|B0F29XQXXY|INN4899-AMZDE-SP_AquaElite_OAK-01|3.6|8|APPROVED|1649.00|20.4.2026|3.5.2026||1273.00
+SP_AquaElite_WN|B0GQZLS7GG|INN68904-AMZDE-SP_AquaElite_WN-02|4.1|19|APPROVED|1649.00|20.4.2026|3.5.2026|1273.00|1273.00
+SP_BRT150_BL|B07MK56Z52|INN09338-AMZDE-SP_BRT150_BL-01|4.4|1413|APPROVED|179.00|20.4.2026|3.5.2026|152.15|126.00
+SP_BRT400|B08BTRGWV9|INN44138-RELDE-SP_BRT400-01|4.5|588|REJECTED|169.95|20.4.2026|3.5.2026|127.46|127.00
+SP_CX625|B0GS5QSLHK|INN564792-AMZDE_CX625-11|4.1|14|APPROVED|499.00|20.4.2026|3.5.2026|424.00|424.15
+SP_F31s|B0BFBMGR81|INN25462-AMZDE-SP_F31s-01|4.4|335|APPROVED|849.00|20.4.2026|3.5.2026|665.00|665.00
+SP_F37s|B0CW3N6TQZ|INN79251-DealDE-SP_F37s-02|4.3|2864|APPROVED|1149.00|20.4.2026|3.5.2026|976.65|918.00
+SP_F75|B07F93PM31|INN756475-AMZDE-SP_F75_V2-01|4.4|234|REJECTED|2399.00|20.4.2026|3.5.2026|2119.00|2119.00
+SP_HGX100|B07CVKJ4NF|INN09570-AMZDE-SP_HGX100-01|4.6|431|APPROVED|1059.00|20.4.2026|3.5.2026|849.15|800.00
+SP_HGX150|B0F7RM23ZT|INN2202-AMZDE-SP_HGX150-02|4.7|19|APPROVED|1079.00|20.4.2026|3.5.2026|843.00|841.00
+SP_HGX50|B0FRS8ZT5S|INN68270-AMZDE-SP_HGX50_01|4.6|18|APPROVED|599.00|20.4.2026|3.5.2026|509.15|509.15
+SP_KS400|B075M9KFZ8|INN44151-RELDE-SP_KS400-01|4.6|713|APPROVED|74.95|20.4.2026|3.5.2026|59.00|58.00
+SP_PROwer_Oak|B0DRPJQJRQ|INN230397-AMZDE-SP_PROwer_OAK-01|4.4|413|REJECTED|279.00|20.4.2026|3.5.2026|220.15|220.00
+SP_PT300|B076CQYBBK|INN09607-AMZDE-SP_PT300_V2-01|4.6|585|REJECTED|219.00|20.4.2026|3.5.2026|169.96|169.00
+SP_sBike_BL|B0FC2F474K|INN19199-AMZDE-SP_sBike_21.inch|4.2|27|REJECTED|1699.00|20.4.2026|3.5.2026||1210.00
+SP_sBike_Lite_BL|B0F63FM447|INN2696-DealDE-SP_sBike_Lite_BL-05|4|38|APPROVED|899.00|20.4.2026|3.5.2026|745.00|709.00
+SP_sPad1000|B0G6LD2TRV|INN95512-AMZDE-SP_sPad1000-save-test|3.8|36|APPROVED|379.00|20.4.2026|3.5.2026|313.65|312.00
+SP_sPad500|B0DNR4H57P|INN92953-RELDE-SP_sPad500-01|4.6|22|REJECTED|339.00|20.4.2026|3.5.2026|264.00|264.00
+SP_sProRun|B0F9L1STZ5|INN1810-AMZDE-SP_sProRun-08|4.3|268|APPROVED|299.00|20.4.2026|3.5.2026|249.00|249.00
+SP_sRow_10inch|B0G2Y7GKVL|INN8754-AMZDE-SP_sRow_10inch|4.2|47|APPROVED|999.00|20.4.2026|3.5.2026|849.15|849.15
+SP_sTread_lite|B0CVXVLBRK|INN79234-AMZDE-SP_sTread_lite-04|4.1|134|APPROVED|1199.00|20.4.2026|3.5.2026|1019.15|945.00
+SP_sVibe|B0GMDKQL29|INN980825-AMZDE-SP_sVibe-NEWSAVE|||APPROVED|349.00|20.4.2026|3.5.2026|254.15|296.65
+SP_swalk_Fold|B0FWCJ55RZ|INN26077-AMZDE-SP_sWalk_Fold_03|4.9|21|APPROVED|339.00|20.4.2026|3.5.2026|279.00|262.00
+SP_sWalk_GR|B0GFNT879L|INN77825-AMZDE-SP_sWalk_GR-SAVE|5|1|APPROVED|299.00|20.4.2026|3.5.2026|236.00|247.00
+SP_sWalk_GWD|B0GMG6CBV5|INN500143-AMZDE-SP_sWalk_GWD-NEWSAVE|0|0|APPROVED|299.00|20.4.2026|3.5.2026|254.15|254.15
+SP_sWalk_Lite|B0DHHBH1WS|INN92047-REZDE-SP_sWalk_Lite-02|4.3|1251|REJECTED|229.00|20.4.2026|3.5.2026|186.15|186.00
+SP_sWalk_LWD|B0GPQD7Y9Q|INN80250-AMZDE-SP_sWalk_LWD-NEWSAVE|0|0|APPROVED|299.00|20.4.2026|3.5.2026|254.15|254.15
+SP_sWalk_Plus|B0GFWTL7HX|INN79316-AMZDE-SP_sWalk_Plus-Save|5|2|REJECTED|399.00|20.4.2026|3.5.2026||299.00
+SP_SX200|B0DSLLJ7NT|INN298646-DealDE-SP_SX200-01|4.2|668|APPROVED|499.00|20.4.2026|3.5.2026|415.65|338.00
+SP_SXM150|B0DW8VGBFR|INN2910-AMZDE-SP_SXM150-01|4.7|9|APPROVED|1199.00|20.4.2026|3.5.2026|934.15|999.00
+SP_VP250_BL|B0GMDGRY4W|INN51980-AMZDE-SP_VP250_BL-NEWSAVE|0|0|APPROVED|199.00|20.4.2026|3.5.2026|169.15|168.00
+SP_VP275|B0GMG5N3CQ|INN88064-AMZDE-SP_VP275-NEWSAVE|0|0|APPROVED|219.00|20.4.2026|3.5.2026|169.15|168.00
+SP_VP400_BL|B0GMFH4JG5|INN99866-AMZDE-SP_VP400_BL-NEWSAVE|0|0|APPROVED|379.00|20.4.2026|3.5.2026|268.00|322.15
+SP_VX350|B0DTV2QD3P|INN1969-RELDE-SP_VX350-01|4.4|245|APPROVED|149.00|20.4.2026|3.5.2026|113.00|113.00
+SP_Walkmate|B0DW95CN6B|INN1810-AMZDE-SP_WalkMate-01|4.4|330|REJECTED|179.00|20.4.2026|3.5.2026|143.65|143.00
+SP_WRX500|B0G6DLK8KV|INN56742-AMZDE-SP_WRX500-01|4.4|413|REJECTED|379.00|20.4.2026|3.5.2026|296.65|296.00`;
+const data=RAW.split('\n').map(l=>{const[item,asin,sku,stars,reviews,status,current,start,end,lastDeal,currDeal]=l.split('|');const cur=parseFloat(current),last=lastDeal?parseFloat(lastDeal):null,curr=parseFloat(currDeal);return{item,asin:asin.trim(),sku,stars:parseFloat(stars)||0,reviews:parseInt(reviews)||0,status,current:cur,lastDeal:last,currDeal:curr,dealDelta:last!==null?curr-last:null,discountPct:((cur-curr)/cur)*100,start,end}});
+const fmt=n=>n==null?'—':'€ '+n.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtPct=n=>n.toFixed(1)+'%';
+function stats(){const n=data.length,appr=data.filter(d=>d.status==='APPROVED').length,down=data.filter(d=>d.dealDelta!==null&&d.dealDelta<-0.01).length,up=data.filter(d=>d.dealDelta!==null&&d.dealDelta>0.01).length,neu=data.filter(d=>d.lastDeal===null).length,avgDisc=data.reduce((a,b)=>a+b.discountPct,0)/n;return`<div class="card"><div class="k">Produkte im Deal</div><div class="v acc">${n}</div></div><div class="card"><div class="k">Approved</div><div class="v ok">${appr}/${n}</div></div><div class="card"><div class="k">Ø Rabatt</div><div class="v">${fmtPct(avgDisc)}</div></div><div class="card"><div class="k">Günstiger vs. letzter Deal</div><div class="v ok">${down}</div></div><div class="card"><div class="k">Teurer vs. letzter Deal</div><div class="v warn">${up}</div></div><div class="card"><div class="k">Neu im Deal</div><div class="v acc">${neu}</div></div>`}
+document.getElementById('stats').innerHTML=stats();
+document.getElementById('sub').textContent=`Confirmed Deals · ${data.length} Produkte · Start 20.04.2026 → Ende 03.05.2026 · aktualisiert 22.04.2026`;
+let sortK='discountPct',sortDir=-1;
+function render(){const q=document.getElementById('q').value.toLowerCase(),fs=document.getElementById('fStatus').value,fd=document.getElementById('fDelta').value;let r=data.filter(d=>{if(q&&!(d.item+d.asin+d.sku).toLowerCase().includes(q))return false;if(fs&&d.status!==fs)return false;if(fd==='down'&&!(d.dealDelta!==null&&d.dealDelta<-0.01))return false;if(fd==='up'&&!(d.dealDelta!==null&&d.dealDelta>0.01))return false;if(fd==='same'&&!(d.dealDelta!==null&&Math.abs(d.dealDelta)<=0.01))return false;if(fd==='new'&&d.lastDeal!==null)return false;return true});
+r.sort((a,b)=>{let x=a[sortK],y=b[sortK];if(x==null)x=-Infinity;if(y==null)y=-Infinity;if(typeof x==='string')return x.localeCompare(y)*sortDir;return(x-y)*sortDir});
+document.querySelector('#t tbody').innerHTML=r.map(d=>{const dd=d.dealDelta,ddCls=dd===null?'':(dd<-0.01?'down':dd>0.01?'up':'same'),ddTxt=dd===null?'<span class="muted">neu</span>':`<span class="delta ${ddCls}">${dd>0?'+':''}${dd.toFixed(2)} €</span>`;return`<tr class="${d.lastDeal===null?'new':''}"><td><b>${d.item}</b><br><span class="muted" style="font-size:11px">${d.sku}</span></td><td><a href="https://www.amazon.de/dp/${d.asin}" target="_blank">${d.asin}</a></td><td class="rating">${d.stars?'★ '+d.stars:'<span class="muted">—</span>'}</td><td class="muted">${d.reviews||'—'}</td><td><span class="badge ${d.status==='APPROVED'?'appr':'rej'}">${d.status}</span></td><td class="price" style="text-align:right">${fmt(d.current)}</td><td class="price" style="text-align:right">${fmt(d.lastDeal)}</td><td class="price" style="text-align:right"><b>${fmt(d.currDeal)}</b></td><td style="text-align:right"><span class="delta down">−${fmtPct(d.discountPct)}</span></td><td style="text-align:right">${ddTxt}</td><td class="muted">${d.start}</td><td class="muted">${d.end}</td></tr>`}).join('')}
+document.querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(sortK===k)sortDir*=-1;else{sortK=k;sortDir=-1}render()});
+['q','fStatus','fDelta'].forEach(id=>document.getElementById(id).oninput=render);
+render();
+</script></body></html>
